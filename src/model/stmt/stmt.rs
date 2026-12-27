@@ -217,7 +217,7 @@ impl Stmt {
 		Self::Raw(s.to_string())
 	}
 
-	#[cfg(debug_assertions)]
+	#[cfg(any(test, debug_assertions))]
 	pub fn new_non_printable(s: &str) -> Self {
 		Self::NonPrintable(s.to_string())
 	}
