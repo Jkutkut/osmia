@@ -6,6 +6,7 @@ pub enum ParserErrorMsg {
 	MissingKeyword(Token),
 	Custom(String),
 	Unclosed(String, Token),
+	UnclosedLoop(Token, usize),
 	Expected(Token),
 	ParseValue(String),
 }
@@ -24,6 +25,9 @@ impl ParserErrorMsg {
 			ParserErrorMsg::Unclosed(block_type, expected) => format!(
 				"Unclosed {}. Expected '{:?}' but got '{:?}'",
 				block_type, expected, paser.get_current()
+			),
+			ParserErrorMsg::UnclosedLoop(keyword, line) => format!(
+				"Unclosed {keyword:?} loop opened on line {line}. Expected '{{{{done}}}}' before end of input"
 			),
 			ParserErrorMsg::Expected(token) => format!(
 				"Expected '{:?}' but got '{:?}'",

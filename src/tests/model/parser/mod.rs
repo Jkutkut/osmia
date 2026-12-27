@@ -1,4 +1,5 @@
 mod literal;
+mod loops;
 mod grouping;
 mod lambda;
 mod number;

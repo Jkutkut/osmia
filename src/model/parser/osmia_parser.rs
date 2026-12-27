@@ -92,6 +92,9 @@ impl OsmiaParserImpl {
 
 	fn advance(&mut self) -> &Token {
 		if !self.done() {
+			if matches!(self.get_current(), Token::NewLine | Token::NewLineNonPrintable) {
+				self.line += 1;
+			}
 			self.current += 1;
 		}
 		self.get_previous()
@@ -143,12 +146,7 @@ impl OsmiaParserImpl {
 
 impl OsmiaParserImpl {
 	fn consume_new_lines(&mut self) {
-		while !self.done() {
-			match self.get_current() {
-				Token::NewLine => self.line += 1,
-				Token::NewLineNonPrintable => self.line += 1,
-				_ => return
-			}
+		while matches!(self.get_current(), Token::NewLine | Token::NewLineNonPrintable) {
 			self.advance();
 		}
 	}
@@ -204,6 +202,8 @@ impl OsmiaParserImpl {
 				}
 			}
 		}
+		let start = self.current;
+		let start_line = self.line;
 		let stmt: Stmt = match self.get_current() {
 			Token::Print => self.print()?,
 			Token::Comment => self.comment()?,
@@ -216,6 +216,14 @@ impl OsmiaParserImpl {
 			Token::Function => self.function()?,
 			_ => self.assign()?,
 		};
+		// A closed loop consumes 'done' and leaves its closing delimiter for this statement.
+		if self.done() && matches!(self.code[start], Token::For | Token::While)
+			&& !matches!(self.get_previous(), Token::Done)
+		{
+			return Err(self.error_msg(
+				ParserErrorMsg::UnclosedLoop(self.code[start].clone(), start_line)
+			));
+		}
 		self.consume(Token::StmtEnd, |parser| parser.error_msg(
 			ParserErrorMsg::MissingKeyword(Token::StmtEnd)
 		))?;
@@ -238,10 +246,7 @@ impl OsmiaParserImpl {
 		while !self.done() && !self.check_current(&Token::StmtEnd) {
 			match self.advance() {
 				Token::Raw(r) | Token::NonPrintable(r) => comment.push_str(r),
-				Token::NewLine | Token::NewLineNonPrintable => {
-					comment.push('\n');
-					self.line += 1;
-				},
+				Token::NewLine | Token::NewLineNonPrintable => comment.push('\n'),
 				_ => return Err(self.error_msg(
 					ParserErrorMsg::ParseValue("comment".into())
 				))
